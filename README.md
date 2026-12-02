@@ -275,6 +275,20 @@ Persistencia dos dados:
 - `docker compose down -v` apaga o volume e remove os dados.
 - `npm run db:reset` apaga o volume, recria o banco, aplica migrations e roda seed.
 
+## Deploy
+
+A demo foi pensada para rodar na Vercel com PostgreSQL gerenciado no Neon e
+credenciais de teste do Mercado Pago. O passo a passo completo, com variaveis,
+migrations, configuracao do webhook e checklist de problemas comuns, esta em
+[`docs/deploy.md`](docs/deploy.md).
+
+Resumo:
+
+- `vercel.json` fixa as funcoes na regiao `gru1` (Sao Paulo), perto do banco.
+- `npm run db:deploy` aplica as migrations versionadas e o seed no banco remoto.
+- `DIRECT_URL` (opcional) permite rodar migrations pela conexao direta quando o
+  `DATABASE_URL` aponta para um pooler.
+
 ## Teste com sandbox do Mercado Pago
 
 1. Crie uma aplicacao no Mercado Pago Developers.
@@ -324,7 +338,7 @@ Importante:
 - Nao e uma implementacao completa de cobranca recorrente nativa.
 - A assinatura e controlada internamente apos pagamento aprovado.
 - Ngrok e apenas para desenvolvimento local.
-- Um ambiente de producao exigiria dominio HTTPS fixo e banco gerenciado.
+- A versao publicada usa apenas credenciais de teste do Mercado Pago.
 
 ## Testes automatizados
 
@@ -418,6 +432,7 @@ npm run db:down
 npm run db:reset
 npm run db:migrate
 npm run db:seed
+npm run db:deploy
 npm run db:studio
 ```
 

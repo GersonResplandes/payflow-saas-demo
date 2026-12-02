@@ -10,6 +10,8 @@ export default defineConfig({
     seed: "tsx prisma/seed.ts",
   },
   datasource: {
-    url: process.env["DATABASE_URL"],
+    // Migrations usam a conexao direta quando o banco gerenciado separa conexao
+    // com pooler (runtime) e conexao direta (DDL), como no Neon.
+    url: process.env["DIRECT_URL"] ?? process.env["DATABASE_URL"],
   },
 });
