@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Lint, typecheck, testes e build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # Valores falsos, apenas para o build e os testes. Nenhum segredo real e usado:
+    # o banco e o Mercado Pago sao mockados nos testes.
+    env:
+      APP_URL: http://localhost:3000
+      DATABASE_URL: postgresql://payflow:payflow@localhost:5432/payflow_ci
+      SESSION_SECRET: ci-session-secret-with-at-least-32-characters
+      MERCADO_PAGO_ACCESS_TOKEN: TEST-ci-access-token
+      MERCADO_PAGO_WEBHOOK_SECRET: ci-webhook-secret
+      NEXT_TELEMETRY_DISABLED: 1
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+        env:
+          HUSKY: 0
+
+      - name: Gerar Prisma Client
+        run: npx prisma generate
+
+      - name: Prettier
+        run: npm run format:check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Testes
+        run: npm run test:coverage -- --ci
+
+      - name: Build
+        run: npm run build
