@@ -326,6 +326,39 @@ Importante:
 - Ngrok e apenas para desenvolvimento local.
 - Um ambiente de producao exigiria dominio HTTPS fixo e banco gerenciado.
 
+## Testes automatizados
+
+Os testes usam Jest (com o transform SWC do `next/jest`) e rodam sem banco e sem
+chamadas ao Mercado Pago: o Prisma e o SDK sao substituidos por mocks, e as
+assinaturas `x-signature` sao geradas nos testes com o mesmo HMAC-SHA256 do
+provedor.
+
+```bash
+npm run prisma:generate   # os testes importam os enums gerados
+npm test
+npm run test:coverage
+```
+
+O que esta coberto:
+
+- `tests/lib/mercado-pago-signature.test.ts`: validacao HMAC do `x-signature`,
+  adulteracao de `data.id`, `x-request-id` e `ts`, header malformado e janela de
+  10 minutos contra replay.
+- `tests/api/mercadopago-webhook.test.ts`: rota do webhook de ponta a ponta,
+  com 401 para assinatura invalida, idempotencia (a mesma notificacao enviada duas
+  vezes so e processada uma vez), eventos ignorados e registro de erros.
+- `tests/lib/payments.test.ts`: conferencia do pagamento aprovado (valor, moeda,
+  `external_reference` e metadata) antes de ativar a assinatura, e sanitizacao do
+  payload salvo.
+- `tests/api/auth-routes.test.ts` e `tests/lib/auth.test.ts`: cadastro, login,
+  logout, validacao de entrada e verificacao do JWT de sessao.
+
+## Integracao continua
+
+O workflow `.github/workflows/ci.yml` roda em todo pull request e em push na
+`main`: Prettier, ESLint, typecheck, testes com cobertura e build de producao. Ele
+usa apenas valores falsos de ambiente, sem segredos reais.
+
 ## Padrao de commits e hooks
 
 O projeto usa Husky, lint-staged, Prettier e commitlint para manter um padrao
@@ -346,7 +379,7 @@ Hooks configurados:
 - `pre-commit`: roda `lint-staged`, aplicando Prettier nos arquivos alterados e
   ESLint com `--fix` em arquivos `ts` e `tsx`.
 - `commit-msg`: valida a mensagem do commit com commitlint.
-- `pre-push`: roda `npm run lint`, `npm run typecheck` e `npm run build`.
+- `pre-push`: roda `npm run lint`, `npm run typecheck`, `npm test` e `npm run build`.
 
 Os hooks nao executam Docker, migrations, seed ou qualquer comando que dependa do
 PostgreSQL. A ideia e manter o commit rapido e deixar verificacoes completas para
@@ -372,6 +405,8 @@ npm run dev
 npm run build
 npm run lint
 npm run typecheck
+npm test
+npm run test:coverage
 npm run format
 npm run format:check
 npm run lint-staged
@@ -390,6 +425,6 @@ npm run db:studio
 
 Projeto de portfolio pronto para evoluir. Possiveis melhorias futuras:
 
-- Testes automatizados para autenticacao, checkout e webhook.
+- Testes de integracao com PostgreSQL real para a rota de checkout.
 - Tela administrativa para listar eventos de webhook.
 - Captura de screenshots reais para o README.
