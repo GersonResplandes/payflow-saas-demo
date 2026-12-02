@@ -21,6 +21,7 @@
     "db:migrate": "npx prisma migrate dev",
     "db:seed": "npx prisma db seed",
     "db:studio": "npx prisma studio",
+    "db:deploy": "prisma migrate deploy && prisma db seed",
     "test": "jest",
     "test:coverage": "jest --coverage"
   },
